@@ -6,7 +6,7 @@
 #
 # **Setup.**
 # * **Train:** the final system (Random Forest + spoofing detectors, threshold 0.960) trained on the whole course sample.
-# * **Test:** four files of the full TON_IoT processed network dataset, about **4 million flows**, taken from the start,
+# * **Test:** four files of the full TON_IoT processed network dataset, about **4 million flows** (3.9 million after removing flows already in the sample), taken from the start,
 #   middle and end of the capture (`Network_dataset_1`, `_10`, `_15`, `_22`). Flows that also appear in the course
 #   sample are removed, so every test flow is new to the model.
 # * **No retraining and no threshold change** — exactly what would happen if the model were deployed as is.
@@ -15,7 +15,8 @@
 # **scale, a very different class mix and different time windows**, not a new network. The cross-network test
 # (UNSW-NB15) is in notebook 05.
 #
-# Runtime: about 10–15 minutes (the four files are read and scored one at a time; results are cached).
+# Runtime: about 10–15 minutes (the four files are read and scored one at a time; results are cached). Needs about
+# 4–6 GB of free memory: close other programs first.
 
 # %%
 from pathlib import Path
@@ -75,24 +76,27 @@ print(f"Course sample: {len(sample):,} flows | threshold {THRESHOLD:.3f}")
 
 # %%
 raw_sample = pd.read_csv(PROJECT_ROOT / CONFIG["data_path"])
-raw_sample.columns = raw_sample.columns.str.replace("﻿", "")
+raw_sample.columns = raw_sample.columns.str.replace("\ufeff", "")
 MATCH_COLS = [c for c in raw_sample.columns if c not in TARGETS]
 NUMERIC = [c for c in MATCH_COLS if pd.api.types.is_numeric_dtype(raw_sample[c])]
-seen = set(pd.util.hash_pandas_object(raw_sample[MATCH_COLS].astype(str), index=False))
+seen = set(pd.util.hash_pandas_object(raw_sample[MATCH_COLS], index=False))
 KEY = ["duration", "src_bytes", "dst_bytes", "src_pkts", "dst_pkts", "src_ip_bytes", "dst_ip_bytes"]
+
+
+WANTED = set(MATCH_COLS) | set(TARGETS) | {"ts"}   # read only the columns we use, to save memory
 
 
 def read_file(name):
     csv, xlsx = FULL_DIR / f"{name}.csv", FULL_DIR / f"{name}.xlsx"
     if csv.exists():
-        frame = pd.read_csv(csv, low_memory=False)
+        frame = pd.read_csv(csv, low_memory=False, usecols=lambda c: c.replace("\ufeff", "") in WANTED)
     else:
         try:
             frame = pd.read_excel(xlsx, engine="calamine")  # fast reader; falls back to openpyxl if missing
         except ImportError:
             frame = pd.read_excel(xlsx)
-    frame.columns = frame.columns.str.replace("﻿", "")
-    return frame
+    frame.columns = frame.columns.str.replace("\ufeff", "")
+    return frame[[c for c in frame.columns if c in WANTED]]
 
 
 def load_aligned(name):
@@ -100,12 +104,12 @@ def load_aligned(name):
     frame = read_file(name)
     ts = pd.to_numeric(frame["ts"], errors="coerce") if "ts" in frame else pd.Series(np.nan, index=frame.index)
     frame = frame[MATCH_COLS + list(TARGETS)].copy()
-    for c in NUMERIC:
-        frame[c] = pd.to_numeric(frame[c], errors="coerce").fillna(0)
+    for c in NUMERIC:  # same number types as the sample, so identical flows hash identically
+        frame[c] = pd.to_numeric(frame[c], errors="coerce").fillna(0).astype(raw_sample[c].dtype)
     for c in [c for c in MATCH_COLS if c not in NUMERIC]:
-        frame[c] = frame[c].astype(str)
+        frame[c] = frame[c].astype(raw_sample[c].dtype)
     frame["ts"] = ts.values
-    already_seen = pd.util.hash_pandas_object(frame[MATCH_COLS].astype(str), index=False).isin(seen).values
+    already_seen = pd.util.hash_pandas_object(frame[MATCH_COLS], index=False).isin(seen).values
     frame = frame[~already_seen].reset_index(drop=True)
     frame = pd.concat([frame, spoof_rule_flags(frame)], axis=1)
     return frame, already_seen
@@ -225,12 +229,12 @@ print(burden.round(4).to_string(index=False))
 results.round(4)
 
 # %% [markdown]
-# **Reading.** Attacks still get caught at scale: 93.7% of 3.5 million attack flows raise an alert and, when they do,
+# **Reading.** Attacks still get caught at scale: 93.6% of 3.4 million attack flows raise an alert and, when they do,
 # the family is right 91% of the time (better than on the course sample for DoS and backdoor). False alarms are a
 # different story: they stay low in three of the four time windows (0.2%, 0.9%, 2.9%) but reach **68% in the last
-# window** (`Network_dataset_22`), giving 34% overall — about 160,000 false alarms in four files. The 1.4% measured
+# window** (`Network_dataset_22`), giving 37.5% overall — about 160,000 false alarms in four files. The 1.4% measured
 # on the course sample does **not** carry over to the full capture. Raising the threshold is not the answer: at the
-# default 0.5 the false-alarm rate is even higher (42%).
+# default 0.5 the false-alarm rate is even higher (46%).
 
 # %% [markdown]
 # ## 5. Per attack type: course sample vs larger dataset
@@ -262,7 +266,7 @@ attacks = per_class[per_class["class"] != "normal"].set_index("class")
 x = np.arange(len(attacks))
 fig, ax = plt.subplots(figsize=(6.4, 2.9))
 ax.bar(x - 0.2, attacks["alerted_course_cv"] * 100, 0.38, color="#9a9a9a", label="Course sample, unseen machines (CV)")
-ax.bar(x + 0.2, attacks["alerted_larger"] * 100, 0.38, color="#2a78d6", label="Larger dataset (4M flows)")
+ax.bar(x + 0.2, attacks["alerted_larger"] * 100, 0.38, color="#2a78d6", label="Larger dataset (3.9M new flows)")
 for xi, v in zip(x, attacks["alerted_larger"]):
     ax.text(xi + 0.2, v * 100 + 1.5, f"{v:.0%}", ha="center", fontsize=7)
 ax.set_xticks(x, attacks.index)
@@ -300,11 +304,20 @@ TS_COL = "ts"
 
 
 def adaptation_experiment():
+    import gc
+
+    gc.collect()  # free memory from the scoring step before loading the large files again
     late, _ = load_aligned("Network_dataset_22")
     late = late.sort_values(TS_COL).reset_index(drop=True)
     cut = int(len(late) * 0.05)
     first_hours, later = late.iloc[:cut], late.iloc[cut:]
-    earlier = pd.concat([load_aligned(n)[0].sample(frac=0.05, random_state=CONFIG["random_seed"]) for n in FILES[:3]], ignore_index=True)
+    first_hours, later = first_hours[HYBRID + ["dst_port", "type"]].copy(), later[HYBRID + ["dst_port", "type"]].copy()
+    del late
+    earlier = []
+    for n in FILES[:3]:  # one file at a time: load, keep a 5% sample, free the rest
+        earlier.append(load_aligned(n)[0].sample(frac=0.05, random_state=CONFIG["random_seed"])[HYBRID + ["type"]])
+        gc.collect()
+    earlier = pd.concat(earlier, ignore_index=True)
 
     def evaluate(name, train_frame, test_frame, cols=HYBRID, calibrate_on=None):
         m = random_forest(cols, train_frame).fit(train_frame[cols], train_frame["type"])

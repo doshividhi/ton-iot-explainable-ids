@@ -1,5 +1,5 @@
 file,flows_in_file,already_in_sample,new_flows,class_mix
-Network_dataset_1,1000000,0,1000000,"scanning 79%, normal 21%"
+Network_dataset_1,1000000,66749,933251,"scanning 83%, normal 17%"
 Network_dataset_10,1000000,69,999931,"dos 97%, normal 3%"
 Network_dataset_15,1000000,516,999484,"ddos 100%, normal 0%"
-Network_dataset_22,1000000,0,1000000,"xss 49%, normal 23%, backdoor 20%, ransomware 7%"
+Network_dataset_22,1000000,72348,927652,"xss 53%, normal 25%, backdoor 20%, ransomware 2%"

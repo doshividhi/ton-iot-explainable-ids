@@ -67,8 +67,8 @@ in the data is attack traffic. Across 23 normal machines the median false-alarm 
 A deployment should set per-service thresholds or add more normal web traffic before relying on web alerts.
 
 **Generalization to the larger TON_IoT capture (notebook 09):** trained on the course sample and tested, unchanged,
-on 4.0 million new flows from four files of the full capture (start, middle and end). 93.7% of attacks are caught and
-the family is right for 91% of alerts, but false alarms rise to 33.8% overall: 0.2%, 0.9% and 2.9% in three time
+on 3.9 million new flows from four files of the full capture (start, middle and end). 93.6% of attacks are caught and
+the family is right for 91% of alerts, but false alarms rise to 37.5% overall: 0.2%, 0.9% and 2.9% in three time
 windows and **68% in the last one**. The cause is single-packet, mid-stream TCP flows (Zeek state `OTH`) that look
 identical to ransomware in every feature the model uses; in the course sample 68% of such flows are ransomware.
 Retraining with local data and adding the destination port raises ROC-AUC to 0.99 and cuts false alarms to 44%, but
@@ -96,7 +96,7 @@ and duration.
 * **Automatic blocking** of traffic or devices without human review — 1.4% false alarms is still many alerts on a
   busy network, and the family label is wrong for some families.
 * **Deployment on a different network, or on new traffic, without re-training** — zero-shot transfer to UNSW-NB15
-  was no better than chance, and false alarms rose from 1.4% to 34% on the full TON_IoT capture.
+  was no better than chance, and false alarms rose from 1.4% to 37.5% on the full TON_IoT capture.
 * **Identifying, profiling or monitoring individual people**, or reading DNS/HTTP content for anything other than
   attack detection.
 * **Proof of an attack** in disciplinary or legal settings — an alert is a lead, not evidence.
@@ -108,7 +108,7 @@ and duration.
 * Several attack families come from only one or two machines, which limits family naming on new machines.
 * MITM detection is the weakest point (1,039 flows; F1 0.59).
 * Defended against the evasion styles we tested (padding, slowing down, mimicry); not against every possible attacker.
-* False alarms measured on the course sample (1.4%) do not hold on the full capture (33.8%); the alert threshold
+* False alarms measured on the course sample (1.4%) do not hold on the full capture (37.5%); the alert threshold
   must be re-checked continuously and the model retrained on local traffic.
 * Ports were excluded to stop machine memorisation, but on the full capture the destination port is the only
   feature that separates some normal traffic from ransomware; this trade-off needs local testing.

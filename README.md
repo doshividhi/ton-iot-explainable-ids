@@ -39,7 +39,7 @@ sample), unless stated otherwise.
 | Test | Attacks caught | False alarms | Notes |
 |---|---|---|---|
 | Course sample, unseen machines (5-fold CV) | 96.2% | 1.4% | headline result |
-| **Larger dataset:** full TON_IoT capture, 4.0M new flows (no retraining) | 93.7% | 33.8% | 0.2–2.9% in three time windows, 68% in the last one |
+| **Larger dataset:** full TON_IoT capture, 3.9M new flows (no retraining) | 93.6% | 37.5% | 0.2–2.9% in three time windows, 68% in the last one |
 | **External dataset:** UNSW-NB15, no retraining | 38.6% | 50.2% | ROC-AUC 0.47 (chance) |
 | UNSW-NB15 + 5% local labels | 75.7% | 1.2% | ROC-AUC 0.97 |
 
@@ -68,7 +68,7 @@ ton-iot-explainable-ids/
 │   │                                        # adversarial training, SHAP, master tables, subgroup test, 80/20 split
 │   ├── 08_live_demo.ipynb                  # live demo: new traffic → detection → alert queue → explanation →
 │   │                                        # analyst feedback → monitoring (under a minute)
-│   └── 09_larger_dataset_generalization.ipynb # course sample → 4M flows of the full TON_IoT capture
+│   └── 09_larger_dataset_generalization.ipynb # course sample → 3.9M new flows of the full TON_IoT capture
 ├── src/
 │   ├── ids_common.py                # shared code: de-duplication, spoofing detectors, model, decide(), PSI, evasion
 │   ├── status_report_experiments.py # notebook 05 as a script   ┐
