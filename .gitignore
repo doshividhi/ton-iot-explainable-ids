@@ -47,3 +47,9 @@ results/status_report_smoke/
 # Demo app build output (rebuild with python app/build_demo_assets.py)
 app/assets/
 app/sample_data/
+
+# Final-phase caches and smoke runs
+results/final/cache/
+results/final_smoke/
+results/spoofing/cache/
+.pytest_cache/

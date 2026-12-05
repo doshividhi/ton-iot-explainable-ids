@@ -7,6 +7,7 @@ The dataset is not stored in this repository (the CSV is ~29 MB and is distribut
 3. Place it here as `data/train_test_network.csv`.
 
 Expected shape: **211,043 rows × 44 columns** (50,000 normal, 161,043 attack; MITM = 1,043 rows).
+SHA-256: `26ddc513552de36de6428b2e578efaed2b57504c716dfba847cc0109a64e1974` (checked by `tests/test_data_and_splits.py`).
 
 ## External dataset for notebook 05 (UNSW-NB15)
 

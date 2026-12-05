@@ -1,0 +1,10 @@
+,#1,#2,#3,#4,#5
+backdoor,src_ip_bytes,conn_state,dst_ip_bytes,duration,src_pkts
+ddos,conn_state,dst_ip_bytes,src_ip_bytes,dst_pkts,src_pkts
+dos,src_ip_bytes,conn_state,dst_ip_bytes,duration,src_pkts
+injection,src_bytes,src_ip_bytes,duration,dst_bytes,conn_state
+mitm,dst_bytes,src_bytes,src_pkts,dst_ip_bytes,dst_pkts
+password,src_ip_bytes,src_bytes,service,duration,dst_bytes
+ransomware,conn_state,duration,src_ip_bytes,dst_pkts,src_pkts
+scanning,src_ip_bytes,duration,dst_ip_bytes,conn_state,dst_pkts
+xss,conn_state,src_ip_bytes,src_bytes,duration,dst_ip_bytes

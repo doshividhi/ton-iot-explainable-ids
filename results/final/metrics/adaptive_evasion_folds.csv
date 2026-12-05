@@ -1,0 +1,87 @@
+fold,model,family,attacks,detected,evaded_padding,evaded_mimicry,normal_flows,false_alarms
+0,Standard,ddos,16652,15805,15730,15571,,
+0,Standard,dos,13356,10780,10780,10757,,
+0,Standard,injection,7852,7589,7239,2204,,
+0,Standard,password,9656,9528,9527,5568,,
+0,Standard,scanning,7776,7753,7753,7748,,
+0,Standard,ALL,55292,51455,51029,41848,6600.0,12.0
+0,Adversarial training (random padding),ddos,16652,16386,78,11614,,
+0,Adversarial training (random padding),dos,13356,12836,154,11954,,
+0,Adversarial training (random padding),injection,7852,7770,22,1345,,
+0,Adversarial training (random padding),password,9656,9633,18,2457,,
+0,Adversarial training (random padding),scanning,7776,7769,3,7583,,
+0,Adversarial training (random padding),ALL,55292,54394,275,34953,6600.0,38.0
+0,Adversarial training (random + mimicry),ddos,16652,16370,17,82,,
+0,Adversarial training (random + mimicry),dos,13356,12963,39,29,,
+0,Adversarial training (random + mimicry),injection,7852,7795,17,32,,
+0,Adversarial training (random + mimicry),password,9656,9633,17,46,,
+0,Adversarial training (random + mimicry),scanning,7776,7768,0,5549,,
+0,Adversarial training (random + mimicry),ALL,55292,54529,90,5738,6600.0,48.0
+1,Standard,backdoor,18567,18538,18538,18538,,
+1,Standard,mitm,522,295,255,225,,
+1,Standard,ransomware,1175,1142,1142,1142,,
+1,Standard,ALL,20268,19975,19935,19905,6758.0,3.0
+1,Adversarial training (random padding),backdoor,18567,18538,0,18538,,
+1,Adversarial training (random padding),mitm,522,266,36,165,,
+1,Adversarial training (random padding),ransomware,1175,1142,0,1142,,
+1,Adversarial training (random padding),ALL,20268,19946,36,19845,6758.0,63.0
+1,Adversarial training (random + mimicry),backdoor,18567,18538,0,0,,
+1,Adversarial training (random + mimicry),mitm,522,288,50,3,,
+1,Adversarial training (random + mimicry),ransomware,1175,1122,0,93,,
+1,Adversarial training (random + mimicry),ALL,20268,19948,50,96,6758.0,64.0
+2,Standard,backdoor,93,80,80,2,,
+2,Standard,mitm,2,2,2,2,,
+2,Standard,ransomware,7004,6997,5517,6997,,
+2,Standard,xss,591,568,167,190,,
+2,Standard,ALL,8393,7647,5766,7191,15106.0,12.0
+2,Adversarial training (random padding),backdoor,93,80,10,10,,
+2,Adversarial training (random padding),mitm,2,1,1,1,,
+2,Adversarial training (random padding),ransomware,7004,6996,0,6996,,
+2,Adversarial training (random padding),xss,591,522,13,133,,
+2,Adversarial training (random padding),ALL,8393,7599,24,7140,15106.0,11.0
+2,Adversarial training (random + mimicry),backdoor,93,76,4,4,,
+2,Adversarial training (random + mimicry),mitm,2,2,2,0,,
+2,Adversarial training (random + mimicry),ransomware,7004,6996,0,1379,,
+2,Adversarial training (random + mimicry),xss,591,517,5,36,,
+2,Adversarial training (random + mimicry),ALL,8393,7591,11,1419,15106.0,6.0
+3,Standard,backdoor,50,44,5,0,,
+3,Standard,mitm,7,6,2,2,,
+3,Standard,ransomware,6073,6072,4619,5911,,
+3,Standard,scanning,7388,7385,6687,7158,,
+3,Standard,xss,13917,13325,7705,8359,,
+3,Standard,ALL,27435,26832,19018,21430,6757.0,479.99999999999994
+3,Adversarial training (random padding),backdoor,50,44,0,0,,
+3,Adversarial training (random padding),mitm,7,6,2,2,,
+3,Adversarial training (random padding),ransomware,6073,6072,7,5914,,
+3,Adversarial training (random padding),scanning,7388,7384,3,7159,,
+3,Adversarial training (random padding),xss,13917,13288,909,7713,,
+3,Adversarial training (random padding),ALL,27435,26794,921,20788,6757.0,469.0
+3,Adversarial training (random + mimicry),backdoor,50,44,0,0,,
+3,Adversarial training (random + mimicry),mitm,7,6,2,0,,
+3,Adversarial training (random + mimicry),ransomware,6073,6072,7,11,,
+3,Adversarial training (random + mimicry),scanning,7388,7379,3,4,,
+3,Adversarial training (random + mimicry),xss,13917,13067,1102,1184,,
+3,Adversarial training (random + mimicry),ALL,27435,26568,1114,1199,6757.0,440.99999999999994
+4,Standard,ddos,3314,3273,1288,2805,,
+4,Standard,dos,621,607,512,250,,
+4,Standard,injection,12106,12090,2307,872,,
+4,Standard,mitm,508,454,45,36,,
+4,Standard,password,10191,10172,3013,103,,
+4,Standard,ransomware,14,14,14,0,,
+4,Standard,scanning,3451,3448,3004,2882,,
+4,Standard,ALL,30205,30058,10183,6948,6756.0,96.0
+4,Adversarial training (random padding),ddos,3314,3251,6,1022,,
+4,Adversarial training (random padding),dos,621,609,0,0,,
+4,Adversarial training (random padding),injection,12106,12097,2,452,,
+4,Adversarial training (random padding),mitm,508,466,10,48,,
+4,Adversarial training (random padding),password,10191,10171,11,2412,,
+4,Adversarial training (random padding),scanning,3451,3447,0,3241,,
+4,Adversarial training (random padding),ALL,30205,30041,29,7175,6756.0,95.0
+4,Adversarial training (random + mimicry),ddos,3314,3243,5,3,,
+4,Adversarial training (random + mimicry),dos,621,609,0,0,,
+4,Adversarial training (random + mimicry),injection,12106,12097,2,0,,
+4,Adversarial training (random + mimicry),mitm,508,478,10,0,,
+4,Adversarial training (random + mimicry),password,10191,10171,7,1,,
+4,Adversarial training (random + mimicry),ransomware,14,14,0,0,,
+4,Adversarial training (random + mimicry),scanning,3451,3446,0,0,,
+4,Adversarial training (random + mimicry),ALL,30205,30058,24,4,6756.0,94.0
