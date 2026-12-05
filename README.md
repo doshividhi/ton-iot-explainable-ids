@@ -55,7 +55,7 @@ ton-iot-explainable-ids/
 ├── configs/                         # random seed, data paths, hyperparameters; demo machines
 ├── data/README.md                   # how to download the three datasets (no data files are committed)
 ├── docs/
-│   ├── MODEL_CARD.md                # uses, results, limitations, privacy, governance, AI-use disclosure
+│   ├── MODEL_CARD.md                # uses, results, limitations, privacy, governance, AI-use statement
 │   └── figures/workflow_diagram.png # monitoring, alert, response and feedback workflow (+ .dot source)
 ├── notebooks/
 │   ├── 01_data_audit_eda.ipynb             # data quality, class balance, leakage checks, EDA
@@ -122,10 +122,6 @@ Open `notebooks/08_live_demo.ipynb` and choose **Restart & Run All**. A batch of
 |---|---|
 | **Vidhi Hemal Doshi** (lead) | Problem definition and research question; data audit, data-quality and leakage analysis; preprocessing; baselines, model comparison, host-grouped evaluation and tuning; MITM spoofing detectors and hybrid system; threshold calibration; two-stage detector test; error, privacy and bias analysis; SHAP explanations; adversarial robustness; UNSW-NB15 and larger-dataset generalization; monitoring and response design; live demo; tests, model card and repository |
 | Rishikesh Pechetti | Assisted with background research and problem definition, dataset download and checks, data audit and exploratory analysis, baseline models, and the reproducibility check (re-ran notebooks and validation tests); compiled the reference list and reviewed the reports |
-
-## AI-Use Disclosure
-
-We used Claude (Anthropic), an AI assistant, to help understand concepts, write and debug code, and edit report text. We ran every experiment, checked the results and are responsible for all code, numbers and conclusions.
 
 ## Citation
 
