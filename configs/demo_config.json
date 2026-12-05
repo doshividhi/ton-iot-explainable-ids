@@ -1,0 +1,17 @@
+{
+  "_note": "Source machines held out for the live demo (notebook 08). They are fold 5 of the host-grouped folds used in notebooks 05-07 (scikit-learn 1.9). Listed explicitly so the demo is identical on every computer.",
+  "demo_machines": [
+    "13.55.50.68",
+    "192.168.1.133",
+    "192.168.1.180",
+    "192.168.1.31",
+    "192.168.1.46",
+    "192.168.1.49",
+    "203.14.129.10",
+    "2405:6e00:10ce:2c00:20c:29ff:feee:e07a",
+    "2405:6e00:10ce:2c00:9064:17:85d2:57d4",
+    "fe80::601f:9cde:4832:2f3f",
+    "fe80::e4a6:b91f:48f3:ac01"
+  ],
+  "threshold_fold": 4
+}

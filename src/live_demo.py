@@ -22,7 +22,6 @@ import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedGroupKFold
 
 warnings.filterwarnings("ignore")
 pd.set_option("display.width", 160, "display.max_columns", 20)
@@ -34,16 +33,18 @@ from ids_common import RULE_COLUMNS, SEED, decide, feature_sets, load_dedup, mim
 CONFIG = json.loads((PROJECT_ROOT / "configs" / "status_report_config.json").read_text())
 DEMO_DATA = PROJECT_ROOT / "data" / "demo"
 DEMO_OUT = PROJECT_ROOT / "results" / "demo"
-MODEL_PATH = PROJECT_ROOT / "models" / "demo" / "demo_model.joblib"
+MODEL_PATH = PROJECT_ROOT / "models" / "demo" / "demo_model_v2.joblib"
 for folder in (DEMO_DATA, DEMO_OUT, MODEL_PATH.parent):
     folder.mkdir(parents=True, exist_ok=True)
 
 df, FEATURES = load_dedup(PROJECT_ROOT / CONFIG["data_path"])
 HYBRID = feature_sets(FEATURES)["hybrid"]
-# Same host-grouped folds as notebooks 05-07. Fold 5 is the "new machines" for the demo:
-# its machines carry DDoS, DoS, injection, MITM, password and scanning attacks plus normal traffic.
-train_idx, new_idx = list(StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=SEED).split(df, df["type"], df["src_ip"]))[4]
-train, new_machines = df.iloc[train_idx], df.iloc[new_idx]
+# The 11 "new machines" are fold 5 of the host-grouped folds used in notebooks 05-07. They are listed in
+# configs/demo_config.json so the demo is identical on every computer and library version.
+# They carry DDoS, DoS, injection, MITM, password and scanning attacks plus normal traffic.
+DEMO = json.loads((PROJECT_ROOT / "configs" / "demo_config.json").read_text())
+is_new = df["src_ip"].isin(DEMO["demo_machines"])
+train, new_machines = df[~is_new], df[is_new]
 assert not set(train["src_ip"]) & set(new_machines["src_ip"]), "demo machines must be unseen"
 print(f"Training machines: {train['src_ip'].nunique()}  |  New (unseen) machines in the demo: {new_machines['src_ip'].nunique()}")
 
@@ -54,7 +55,7 @@ print(f"Training machines: {train['src_ip'].nunique()}  |  New (unseen) machines
 
 # %%
 folds = pd.read_csv(PROJECT_ROOT / "results" / "spoofing" / "metrics" / "spoofing_comparison_folds.csv")
-THRESHOLD = float(folds[folds["approach"].str.contains("final system") & (folds["fold"] == 4)]["threshold"].iloc[0])
+THRESHOLD = float(folds[folds["approach"].str.contains("final system") & (folds["fold"] == DEMO["threshold_fold"])]["threshold"].iloc[0])
 
 if MODEL_PATH.exists():
     model = joblib.load(MODEL_PATH)
@@ -72,8 +73,8 @@ print(f"Alert threshold: {THRESHOLD:.3f}")
 # traffic. The true answers are kept in a separate answer-key file only so we can check the detector afterwards.
 
 # %%
-BATCH = DEMO_DATA / "incoming_flows.csv"
-ANSWERS = DEMO_DATA / "incoming_flows_answer_key.csv"
+BATCH = DEMO_DATA / "demo_batch.csv"
+ANSWERS = DEMO_DATA / "demo_batch_answer_key.csv"
 if not BATCH.exists():
     rng = np.random.default_rng(SEED)
     parts = [new_machines[new_machines["type"] == "normal"].sample(500, random_state=SEED)]

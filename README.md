@@ -51,7 +51,8 @@ On the larger dataset attacks are still caught at scale, but false alarms explod
 ton-iot-explainable-ids/
 ├── README.md
 ├── requirements.txt                 # Python packages
-├── configs/status_report_config.json   # random seed, data paths, hyperparameter candidates
+├── requirements-lock.txt            # exact package versions behind the saved results
+├── configs/                         # random seed, data paths, hyperparameters; demo machines
 ├── data/README.md                   # how to download the three datasets (no data files are committed)
 ├── docs/
 │   ├── MODEL_CARD.md                # uses, results, limitations, privacy, governance, AI-use disclosure
@@ -95,7 +96,7 @@ Not committed: dataset files, trained models (`models/`) and experiment caches. 
 3. Run the notebooks in order from `notebooks/` (01 → 09). Approximate runtimes on a laptop: 05 about 50 min, 06 about 4 min, 07 about 30 min, 08 under 1 min, 09 about 10 min. Finished steps are cached, so re-runs are fast.
 4. Run the validation checks: `python -m pytest -q`
 
-Every random step uses seed 42 (`configs/status_report_config.json`), so results are reproducible. The scripts in `src/` contain the same code as notebooks 05–09; set `SMOKE=1` to run notebook 07 on a small sample.
+Every random step uses seed 42 (`configs/status_report_config.json`). The saved results were produced with Python 3.13 and the exact package versions in `requirements-lock.txt` (`python -m pip install -r requirements-lock.txt` in a fresh environment reproduces them). Other scikit-learn versions can shuffle machines into folds differently, so re-runs with other versions give slightly different numbers. The live demo lists its machines in `configs/demo_config.json`, so it is identical on every version. The scripts in `src/` contain the same code as notebooks 05–09; set `SMOKE=1` to run notebook 07 on a small sample.
 
 ## Live Demo
 
