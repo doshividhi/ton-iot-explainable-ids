@@ -1,49 +1,22 @@
-# TON IoT Explainable IDS
+# Explainable Intrusion Detection for IoT Networks Using TON_IoT Network Flows
 
-## Explainable Intrusion Detection for IoT and IIoT Network Traffic
+**IS 665 Cybersecurity Analytics · California State University, Long Beach · Fall 2026**
+**Group 11:** Vidhi Hemal Doshi, Rishikesh Pechetti
 
-This project was developed by **Vidhi Hemal Doshi** and **Rishikesh Pechetti** for the IS 665 Cybersecurity Analytics class.
+An explainable intrusion detection system for IoT/IIoT network traffic. For each network flow it decides whether the
+flow is an attack, names the attack type, flags man-in-the-middle (MITM) spoofing, and explains every alert, so a
+security analyst can decide what to do. It is designed as **decision support for an analyst**, not an automatic
+blocker.
 
-Our project focuses on building an explainable Intrusion Detection System (IDS) for Internet of Things (IoT) and Industrial Internet of Things (IIoT) network traffic. The system identifies whether a network flow is normal or malicious, classify the type of attack, and explain which network features influenced the prediction.
+**Key documents:** [Model card](docs/MODEL_CARD.md) (intended and inappropriate uses, limitations, privacy,
+governance) · [Monitoring and response workflow](docs/figures/workflow_diagram.png) · [Data access](data/README.md)
 
-**Final report deliverables:** model card in [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md), monitoring and response workflow in [`docs/figures/workflow_diagram.png`](docs/figures/workflow_diagram.png).
+## Final Results
 
-## Project Goals
+All results are on **machines the model never saw in training** (host-grouped 5-fold cross-validation on the course
+sample), unless stated otherwise.
 
-- Detect normal and malicious network traffic.
-- Classify malicious traffic into attack categories.
-- Compare baseline, supervised, and anomaly-detection models.
-- Address class imbalance, especially for the smaller MITM category.
-- Analyze possible data leakage from IP addresses and other identifiers.
-- Provide understandable feature-importance explanations for model predictions.
-
-## Dataset
-
-We are using the **TON_IoT Network Dataset**, developed by UNSW Canberra. TON_IoT was collected in a cyber-range environment designed to represent IoT, IIoT, cloud, edge, and fog systems. The complete TON_IoT collection includes network traffic, IoT/IIoT telemetry, Windows activity, and Linux activity.
-
-For this project, we are focusing on the processed network-flow dataset. Each record represents one labeled network flow or connection.
-
-The downloaded network file contains:
-
-- Approximately **211,043 records**
-- **44 columns/features**
-- **50,000 normal records**
-- **161,043 attack records**
-- Normal traffic and nine attack categories: backdoor, DDoS, DoS, injection, password, scanning, ransomware, XSS, and MITM
-
-The dataset includes connection, protocol, packet, byte, DNS, HTTP, TLS, and connection-state information. The `label` column represents the binary target, where `0` means normal and `1` means attack. The `type` column identifies the specific traffic or attack category.
-
-### Dataset access
-
-The official dataset can be downloaded from the UNSW TON_IoT page:
-
-<https://research.unsw.edu.au/projects/toniot-datasets>
-
-The dataset is provided for academic research with proper citation. The CSV data is kept locally and is not uploaded to this repository. The repository contains documentation and code for obtaining and analyzing the dataset.
-
-## Final Results (test machines never seen in training)
-
-| System (host-grouped 5-fold, pooled) | Attacks caught | False alarms | Macro-F1 | MITM F1 |
+| System | Attacks caught | False alarms | Macro-F1 | MITM F1 |
 |---|---|---|---|---|
 | Majority-class baseline | 0.0% | 0.0% | 0.06 | — |
 | Random Forest, default threshold | 99.9% | 15.2% | 0.64 | 0.53 |
@@ -52,85 +25,102 @@ The dataset is provided for academic research with proper citation. The CSV data
 | Two-stage detector (tested, not adopted) | 93.8% | 1.6% | 0.59 | 0.49 |
 | Final without privacy-sensitive fields | 90.8% | 1.4% | 0.65 | 0.56 |
 
-* **Leakage:** random splits overstate performance (macro-F1 0.95 vs 0.70 on unseen machines); IP addresses look perfect on random splits (0.99) and collapse on unseen machines (0.17), so the final model uses no IPs or ports.
-* **Generalization:** on UNSW-NB15 the model is no better than chance without retraining (ROC-AUC 0.47) and recovers to 0.97 with 5% labelled local data.
-* **Adaptive evasion:** an attacker mimicking normal traffic evades 71.6% of caught attacks; adversarial training cuts this to 6.1% (false alarms 1.4% → 1.6%).
-* **Fairness across traffic types:** normal web (HTTP) traffic gets 57% false alarms vs 0.1% for DNS — the main bias found.
-* **Errors:** backdoor and DoS are alerted on but mostly labelled *scanning*; XSS is often labelled *ransomware*; 29% of MITM flows are missed. Details in the model card.
+**What we learned**
+
+* **Leakage control matters.** Random splits overstate performance (macro-F1 0.95 vs 0.70 on unseen machines). With IP addresses the model looks perfect on random splits (0.99) and collapses on unseen machines (0.17), so the final model uses no IPs or ports.
+* **Calibration matters more than the algorithm.** Setting the alert threshold on held-out machines cut false alarms from 15.2% to 1.4% while still catching 96% of attacks.
+* **Spoofing detectors help MITM.** Four protocol rules (ICMP redirect, TTL-exceeded, rogue DNS responder, TLS stripping) combined with the model raise MITM F1 from 0.53 to 0.59.
+* **Errors.** Backdoor and DoS raise alerts but are mostly labelled *scanning*; XSS is often labelled *ransomware*; 29% of MITM flows are missed. Each of these families comes from only one or two attacker machines.
+* **Bias across traffic types.** Normal web (HTTP) traffic gets 57% false alarms vs 0.1% for DNS.
+* **Adversarial robustness.** An attacker who disguises traffic as normal evades 71.6% of caught attacks; adversarial training cuts this to 6.1% (false alarms 1.4% → 1.6%).
+
+**Generalization**
+
+| Test | Attacks caught | False alarms | Notes |
+|---|---|---|---|
+| Course sample, unseen machines (5-fold CV) | 96.2% | 1.4% | headline result |
+| **Larger dataset:** full TON_IoT capture, 4.0M new flows (no retraining) | 93.7% | 33.8% | 0.2–2.9% in three time windows, 68% in the last one |
+| **External dataset:** UNSW-NB15, no retraining | 38.6% | 50.2% | ROC-AUC 0.47 (chance) |
+| UNSW-NB15 + 5% local labels | 75.7% | 1.2% | ROC-AUC 0.97 |
+
+On the larger dataset attacks are still caught at scale, but false alarms explode in the last time window: single-packet, mid-stream TCP flows that look identical to ransomware in the flow statistics. Adding the destination port and a little local data lifts ROC-AUC to 0.99, but the threshold has to be re-checked over time. **The model needs local retraining and continuous threshold monitoring before deployment.**
 
 ## Repository Structure
 
 ```text
 ton-iot-explainable-ids/
 ├── README.md
-├── requirements.txt              # Python packages
-├── configs/status_report_config.json   # seed, paths, hyperparameters
-├── data/README.md                # how to download the datasets (data files are NOT committed)
+├── requirements.txt                 # Python packages
+├── configs/status_report_config.json   # random seed, data paths, hyperparameter candidates
+├── data/README.md                   # how to download the three datasets (no data files are committed)
 ├── docs/
-│   ├── MODEL_CARD.md             # intended / inappropriate uses, results, limitations, privacy, AI-use disclosure
-│   ├── figures/workflow_diagram.png    # monitoring, feedback and response workflow
-│   └── dataset_reference/        # TON_IoT feature descriptions and record statistics
+│   ├── MODEL_CARD.md                # uses, results, limitations, privacy, governance, AI-use disclosure
+│   └── figures/workflow_diagram.png # monitoring, alert, response and feedback workflow (+ .dot source)
 ├── notebooks/
-│   ├── 01_data_audit_eda.ipynb             # data quality, leakage checks, EDA
-│   ├── 02_preprocessing.ipynb              # stratified split + preprocessing pipeline
+│   ├── 01_data_audit_eda.ipynb             # data quality, class balance, leakage checks, EDA
+│   ├── 02_preprocessing.ipynb              # stratified split and preprocessing pipeline
 │   ├── 03_preliminary_baseline_models.ipynb # Logistic Regression and Random Forest baselines
 │   ├── 04_supplementary_checks.ipynb       # duplicates, de-duplicated retraining, port ablation
-│   ├── 05_status_report_experiments.ipynb  # host-grouped CV, model comparison, tuning, fingerprint ablation,
+│   ├── 05_status_report_experiments.ipynb  # host-grouped CV, model comparison, tuning, IP/port ablation,
 │   │                                        # error analysis, SHAP, evasion, UNSW-NB15 transfer, drift (PSI)
 │   ├── 06_spoofing_and_calibration.ipynb   # MITM spoofing detectors, rules vs ML vs hybrid, threshold calibration
 │   ├── 07_final_system_and_robustness.ipynb # two-stage test, per-class results, privacy test, mimicry evasion,
-│   │                                        # adversarial training, SHAP, master table, subgroup test, 80/20 split
-│   └── 08_live_demo.ipynb                  # live demo: new traffic → detection → alert queue → explanation →
-│                                            # analyst feedback → monitoring (runs in under a minute)
-├── src/                          # same code as notebooks 05–07 as plain scripts, plus shared helpers
-│   ├── ids_common.py             # de-duplication, spoofing detectors, model, decide(), PSI
-│   ├── status_report_experiments.py / spoofing_and_calibration.py / final_model_experiments.py / live_demo.py
-│   └── make_workflow_diagram.py  # redraws docs/figures/workflow_diagram.png (needs Graphviz)
-├── tests/                        # pytest checks (see "Validation checks")
-├── results/
-│   ├── metrics/, figures/        # notebooks 01–04
-│   ├── status_report/            # notebook 05
-│   ├── spoofing/                 # notebook 06
-│   └── final/                    # notebook 07: metrics/ (incl. master_table_*.csv) and figures/
-└── app/                          # optional Streamlit demo (not required for the analysis)
+│   │                                        # adversarial training, SHAP, master tables, subgroup test, 80/20 split
+│   ├── 08_live_demo.ipynb                  # live demo: new traffic → detection → alert queue → explanation →
+│   │                                        # analyst feedback → monitoring (under a minute)
+│   └── 09_larger_dataset_generalization.ipynb # course sample → 4M flows of the full TON_IoT capture
+├── src/
+│   ├── ids_common.py                # shared code: de-duplication, spoofing detectors, model, decide(), PSI, evasion
+│   ├── status_report_experiments.py # notebook 05 as a script   ┐
+│   ├── spoofing_and_calibration.py  # notebook 06               │ same code as the notebooks
+│   ├── final_model_experiments.py   # notebook 07               │ ("# %%" cells, run in VS Code
+│   ├── live_demo.py                 # notebook 08               │  or with `python src/<file>.py`)
+│   ├── larger_dataset_test.py       # notebook 09               ┘
+│   └── make_workflow_diagram.py     # redraws the workflow diagram (needs Graphviz)
+├── tests/                           # 18 pytest validation checks
+└── results/                         # saved metrics (CSV) and figures from every notebook
+    ├── metrics/, figures/           # notebooks 01–04
+    ├── status_report/               # notebook 05
+    ├── spoofing/                    # notebook 06
+    ├── final/                       # notebook 07 (master_table_*.csv = all results in one place)
+    └── larger_dataset/              # notebook 09
 ```
 
-Not committed: dataset files, trained models (`models/`) and experiment caches. All are recreated by running the notebooks.
+Not committed: dataset files, trained models (`models/`) and experiment caches. The notebooks recreate all of them.
 
 ## How to Run
 
-1. Install Python 3.11+ and the packages: `python -m pip install -r requirements.txt` (on Windows: `py -m pip install -r requirements.txt`).
-2. Download `train_test_network.csv` into `data/` and UNSW-NB15 into `data/external/unsw_nb15/` (see [`data/README.md`](data/README.md)).
-3. Run the notebooks in order from `notebooks/`: 01 → 08. Runtimes on a laptop: 05 about 50 min, 06 about 4 min, 07 about 30 min. Finished steps are cached, so re-runs are fast.
+1. Install Python 3.11 or newer, then the packages: `python -m pip install -r requirements.txt` (Windows: `py -m pip install -r requirements.txt`).
+2. Download the datasets as described in [`data/README.md`](data/README.md).
+3. Run the notebooks in order from `notebooks/` (01 → 09). Approximate runtimes on a laptop: 05 about 50 min, 06 about 4 min, 07 about 30 min, 08 under 1 min, 09 about 10 min. Finished steps are cached, so re-runs are fast.
 4. Run the validation checks: `python -m pytest -q`
 
-The scripts in `src/` are the same code as notebooks 05–07 and can be run directly (e.g. `python src/final_model_experiments.py`). Set `SMOKE=1` for a quick run on a small sample.
+Every random step uses seed 42 (`configs/status_report_config.json`), so results are reproducible. The scripts in `src/` contain the same code as notebooks 05–09; set `SMOKE=1` to run notebook 07 on a small sample.
 
 ## Live Demo
 
-Open `notebooks/08_live_demo.ipynb` and choose **Kernel → Restart & Run All**. It takes one batch of 760 flows from
-11 machines the model never trained on and walks through detection, the alert queue with recommended actions, a SHAP
-explanation of one MITM alert, analyst feedback (saved to `results/demo/feedback_log.csv`) and monitoring checks
-(drift, false-alarm rate, latency). Run it once before presenting: the first run trains and saves the demo model.
+Open `notebooks/08_live_demo.ipynb` and choose **Restart & Run All**. A batch of 760 flows from 11 machines the model never trained on goes through detection, an alert queue with severity and first response, a SHAP explanation of one MITM alert, analyst feedback (logged to `results/demo/feedback_log.csv`) and monitoring checks (drift, false-alarm rate, latency). Run it once before presenting: the first run trains and saves the demo model.
 
 ## Validation Checks
 
-`python -m pytest -q` runs 17 checks:
+`python -m pytest -q` runs 18 checks:
 
-* **Spoofing detectors and helpers** — each rule fires on the right flows and not on look-alikes; PSI and the padding attack behave as expected.
-* **Data and splits** (skipped if the dataset is missing) — dataset checksum, de-duplication to 183,570 flows with no conflicting labels, no IPs or ports in the model inputs, host folds share no machines and cover every machine.
-* **Saved results** — the numbers in the report match the saved CSVs (host-grouped scores lower than random, calibrated system under 2% false alarms with over 95% recall, two-stage rejected for a reason, adversarial training at least halves mimicry evasion).
+* **Spoofing detectors and helpers:** each rule fires on the right flows and not on look-alikes; PSI and the traffic-padding function behave as expected.
+* **Data and splits** (skipped if the dataset is missing): dataset checksum, de-duplication to 183,570 flows with no conflicting labels, no IPs or ports in model inputs, host folds share no machines and cover every machine.
+* **Saved results:** the headline numbers match the saved CSVs (host-grouped scores below random-split scores, calibrated system under 2% false alarms with over 95% recall, two-stage design rejected for a reason, adversarial training at least halves mimicry evasion, larger-dataset result reported as measured).
 
-## Responsible Use
+## Responsible Use, Privacy and Data
 
-The model is a decision-support tool for analysts and must not block traffic automatically, be used on another network without re-training, or be used to monitor individuals. See the [model card](docs/MODEL_CARD.md) for intended and inappropriate uses, limitations, privacy and governance. No restricted, private or sensitive data is stored in this repository.
+* **Intended use:** decision support for analysts monitoring an IoT/IIoT network. **Not for:** automatic blocking, use on a different network without retraining, monitoring individuals, or as proof of an attack. Details in the [model card](docs/MODEL_CARD.md).
+* **Privacy:** no IP addresses or ports are model inputs. IP addresses (lab testbed addresses from the public dataset) are used only to group flows by machine for evaluation. Dropping fields that can carry personal data (`dns_query`, `http_uri`, `http_user_agent`) costs 5 points of attack recall.
+* **Data:** no restricted, private or sensitive data is stored in this repository. The datasets are downloaded from UNSW (academic use, citation required).
 
 ## Team Contributions
 
 | Member | Contributions |
 |---|---|
-| Vidhi Hemal Doshi | |
-| Rishikesh Pechetti | |
+| **Vidhi Hemal Doshi** | Project design and research question; data audit, data-quality and leakage analysis; preprocessing; all modelling and evaluation (baselines, host-grouped cross-validation, tuning, calibration); MITM spoofing detectors; error, subgroup and privacy analysis; SHAP explanations; adversarial robustness; UNSW-NB15 and larger-dataset generalization; monitoring workflow and live demo; tests, model card and repository; reports and presentation |
+| Rishikesh Pechetti | Background reading on IoT intrusion detection and review of the reports |
 
 ## AI-Use Disclosure
 
@@ -138,10 +128,10 @@ We used Claude (Anthropic), an AI assistant, to help understand concepts, write 
 
 ## Citation
 
-UNSW Canberra. *The TON_IoT Datasets*. Available at: <https://research.unsw.edu.au/projects/toniot-datasets>.
+UNSW Canberra. *The TON_IoT Datasets*. <https://research.unsw.edu.au/projects/toniot-datasets>.
 
-Alsaedi, A., Moustafa, N., Tari, Z., Mahmood, A., and Anwar, A. “TON_IoT telemetry dataset: a new generation dataset of IoT and IIoT for data-driven Intrusion Detection Systems.” *IEEE Access*, 2020.
+Alsaedi, A., Moustafa, N., Tari, Z., Mahmood, A., and Anwar, A. "TON_IoT telemetry dataset: a new generation dataset of IoT and IIoT for data-driven Intrusion Detection Systems." *IEEE Access*, 2020.
 
-Moustafa, N. “A new distributed architecture for evaluating AI-based security systems at the edge: Network TON_IoT datasets.” *Sustainable Cities and Society*, 2021.
+Moustafa, N. "A new distributed architecture for evaluating AI-based security systems at the edge: Network TON_IoT datasets." *Sustainable Cities and Society*, 2021.
 
-Moustafa, N., and Slay, J. “UNSW-NB15: A comprehensive data set for network intrusion detection systems.” *MilCIS*, 2015.
+Moustafa, N., and Slay, J. "UNSW-NB15: A comprehensive data set for network intrusion detection systems." *MilCIS*, 2015.

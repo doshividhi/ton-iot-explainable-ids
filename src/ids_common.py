@@ -1,7 +1,7 @@
 """Shared building blocks for the TON_IoT explainable IDS.
 
-Used by notebook 06 (src/spoofing_and_calibration.py) and by the Streamlit demo app (app/).
-Everything here is plain pandas / scikit-learn so it runs the same in VS Code, Jupyter and Streamlit.
+Used by notebooks 06–09 (scripts in src/).
+Everything here is plain pandas / scikit-learn so it runs the same in VS Code and Jupyter.
 """
 from pathlib import Path
 
@@ -165,7 +165,7 @@ def psi(reference, current, bins: int = 10) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Evasion: attacker-controlled changes to their own traffic (used in notebook 05 and the simulator)
+# Evasion: attacker-controlled changes to their own traffic (used in notebooks 05, 07 and 08)
 # ---------------------------------------------------------------------------
 def perturb(frame: pd.DataFrame, pad_bytes, slowdown) -> pd.DataFrame:
     """Pad each flow's payload by `pad_bytes` (spread over extra packets) and stretch its duration by `slowdown`.

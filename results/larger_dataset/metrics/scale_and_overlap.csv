@@ -1,0 +1,2 @@
+flows_course_sample,new_flows_larger,scale_factor,unique_new_flows,duplicate_share_larger,share_flows_from_machines_in_sample,unseen_services
+183570,3999415,21.78686604565016,2974765,0.25619996924550215,0.9200758110873716,"dce_rpc;ntlm, dhcp, ftp-data, gssapi;dce_rpc;smb, gssapi;dce_rpc;smb;ntlm, gssapi;ntlm, gssapi;smb, gssapi;smb;ntlm, imap, krb_tcp, radius, smb;ntlm;gssapi, socks"

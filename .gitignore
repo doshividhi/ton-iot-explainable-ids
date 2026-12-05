@@ -1,56 +1,35 @@
-# Dataset files - keep the TON_IoT data local
-data/*.csv
+# Datasets stay local (TON_IoT and UNSW-NB15 are distributed by UNSW for academic use)
 data/**/*.csv
-data/*.xlsx
+data/**/*.xlsx
+data/**/*.zip
 data/*.pdf
-data/*.zip
 *.pcap
 *.pcapng
 
-# Python files and environments
-__pycache__/
-*.py[cod]
-*.so
-.venv/
-venv/
-env/
-ENV/
-.env
-.env.*
-
-# Jupyter temporary files
-.ipynb_checkpoints/
-
-# Generated models and large outputs
+# Trained models and experiment caches (recreated by the notebooks)
 models/
 *.pkl
 *.pickle
 *.joblib
-results/*.csv
-results/*.json
-results/*.parquet
+results/*/cache/
+results/*_smoke/
+results/demo/
 
-# Operating-system files
+# Python and Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Operating system and editor files
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# IDE settings
 .vscode/
 .idea/
 *.swp
-
-# Experiment caches
-results/status_report/cache/
-results/status_report_smoke/
-
-# Demo app build output (rebuild with python app/build_demo_assets.py)
-app/assets/
-app/sample_data/
-
-# Final-phase caches and smoke runs
-results/final/cache/
-results/final_smoke/
-results/spoofing/cache/
-.pytest_cache/
-results/demo/

@@ -39,3 +39,13 @@ def test_adversarial_training_reduces_mimicry_evasion(project_root):
     standard = summary.loc["Standard", "evasion_mimicry"]
     defended = summary.loc["Adversarial training (random + mimicry)", "evasion_mimicry"]
     assert defended < standard / 2
+
+
+def test_larger_dataset_result_is_reported_honestly(project_root):
+    """Notebook 09: attacks are still caught at scale, but false alarms rise in the last time window."""
+    table = read(project_root, "results/larger_dataset/metrics/larger_dataset_results.csv").set_index("test set")
+    overall = table.loc["Larger dataset — all new flows"]
+    assert overall["flows"] > 3_000_000
+    assert overall["attack_recall"] > 0.9
+    windows = table.loc[[i for i in table.index if i.strip().startswith("Network_dataset")], "false_alarm_rate"]
+    assert windows.max() > 0.5 > windows.min()
