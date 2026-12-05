@@ -55,6 +55,7 @@ The dataset is provided for academic research with proper citation. The CSV data
 * **Leakage:** random splits overstate performance (macro-F1 0.95 vs 0.70 on unseen machines); IP addresses look perfect on random splits (0.99) and collapse on unseen machines (0.17), so the final model uses no IPs or ports.
 * **Generalization:** on UNSW-NB15 the model is no better than chance without retraining (ROC-AUC 0.47) and recovers to 0.97 with 5% labelled local data.
 * **Adaptive evasion:** an attacker mimicking normal traffic evades 71.6% of caught attacks; adversarial training cuts this to 6.1% (false alarms 1.4% → 1.6%).
+* **Fairness across traffic types:** normal web (HTTP) traffic gets 57% false alarms vs 0.1% for DNS — the main bias found.
 * **Errors:** backdoor and DoS are alerted on but mostly labelled *scanning*; XSS is often labelled *ransomware*; 29% of MITM flows are missed. Details in the model card.
 
 ## Repository Structure
@@ -77,11 +78,13 @@ ton-iot-explainable-ids/
 │   ├── 05_status_report_experiments.ipynb  # host-grouped CV, model comparison, tuning, fingerprint ablation,
 │   │                                        # error analysis, SHAP, evasion, UNSW-NB15 transfer, drift (PSI)
 │   ├── 06_spoofing_and_calibration.ipynb   # MITM spoofing detectors, rules vs ML vs hybrid, threshold calibration
-│   └── 07_final_system_and_robustness.ipynb # two-stage test, per-class results, privacy test, mimicry evasion,
-│                                            # adversarial training, SHAP, saved final model, master table
+│   ├── 07_final_system_and_robustness.ipynb # two-stage test, per-class results, privacy test, mimicry evasion,
+│   │                                        # adversarial training, SHAP, master table, subgroup test, 80/20 split
+│   └── 08_live_demo.ipynb                  # live demo: new traffic → detection → alert queue → explanation →
+│                                            # analyst feedback → monitoring (runs in under a minute)
 ├── src/                          # same code as notebooks 05–07 as plain scripts, plus shared helpers
 │   ├── ids_common.py             # de-duplication, spoofing detectors, model, decide(), PSI
-│   ├── status_report_experiments.py / spoofing_and_calibration.py / final_model_experiments.py
+│   ├── status_report_experiments.py / spoofing_and_calibration.py / final_model_experiments.py / live_demo.py
 │   └── make_workflow_diagram.py  # redraws docs/figures/workflow_diagram.png (needs Graphviz)
 ├── tests/                        # pytest checks (see "Validation checks")
 ├── results/
@@ -98,10 +101,17 @@ Not committed: dataset files, trained models (`models/`) and experiment caches. 
 
 1. Install Python 3.11+ and the packages: `python -m pip install -r requirements.txt` (on Windows: `py -m pip install -r requirements.txt`).
 2. Download `train_test_network.csv` into `data/` and UNSW-NB15 into `data/external/unsw_nb15/` (see [`data/README.md`](data/README.md)).
-3. Run the notebooks in order from `notebooks/`: 01 → 07. Runtimes on a laptop: 05 about 50 min, 06 about 4 min, 07 about 30 min. Finished steps are cached, so re-runs are fast.
+3. Run the notebooks in order from `notebooks/`: 01 → 08. Runtimes on a laptop: 05 about 50 min, 06 about 4 min, 07 about 30 min. Finished steps are cached, so re-runs are fast.
 4. Run the validation checks: `python -m pytest -q`
 
 The scripts in `src/` are the same code as notebooks 05–07 and can be run directly (e.g. `python src/final_model_experiments.py`). Set `SMOKE=1` for a quick run on a small sample.
+
+## Live Demo
+
+Open `notebooks/08_live_demo.ipynb` and choose **Kernel → Restart & Run All**. It takes one batch of 760 flows from
+11 machines the model never trained on and walks through detection, the alert queue with recommended actions, a SHAP
+explanation of one MITM alert, analyst feedback (saved to `results/demo/feedback_log.csv`) and monitoring checks
+(drift, false-alarm rate, latency). Run it once before presenting: the first run trains and saves the demo model.
 
 ## Validation Checks
 

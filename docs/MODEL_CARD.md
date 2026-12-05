@@ -57,6 +57,15 @@ correctly; DoS 80% alerted, 8% named correctly). **XSS is often labelled as rans
 recall, 55% precision; 29% of MITM flows are missed. These families come from only one or two attacker machines
 in the data, so a model tested on new machines has very few examples of what they look like elsewhere.
 
+**Single 80/20 split (notebook 07):** random 20% of flows → 95.0% caught, 0.0% false alarms, macro-F1 0.93;
+20% of machines held out → 93.6% caught, 0.2% false alarms, macro-F1 0.73 (only 5 of 9 families appear in that test
+set, which is why the headline numbers use 5-fold cross-validation).
+
+**Subgroup (bias / proxy-risk) test (notebook 07):** false alarms are not spread evenly. Normal DNS traffic: 0.1%
+false alarms; normal **web (HTTP) traffic: 57%** (738 flows) and **TLS: 14%** (280 flows), because most web traffic
+in the data is attack traffic. Across 23 normal machines the median false-alarm rate is 0%, but one machine gets 11%.
+A deployment should set per-service thresholds or add more normal web traffic before relying on web alerts.
+
 **Generalization to another network (UNSW-NB15, shared features):** ROC-AUC 0.47 with no retraining (no better than
 chance); 0.97 after retraining with 5% of the new network's labelled flows. **The model must be re-trained on local
 traffic before use on a different network.**
@@ -94,6 +103,8 @@ and duration.
 
 ## 9. Privacy and governance
 
+* No people are in the data, so fairness is checked across services, protocols and machines (§5): web and TLS users
+  would bear most false alarms; saved per-machine results use anonymous IDs, not IP addresses.
 * No IP addresses or ports are used as model inputs. The repository contains no dataset files and no model files.
 * `dns_query`, `http_uri` and `http_user_agent` can hold personal information. Dropping them costs about 5 points of
   attack recall at the same false-alarm rate; a deployment can choose this trade-off.

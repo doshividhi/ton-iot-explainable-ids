@@ -178,3 +178,32 @@ def perturb(frame: pd.DataFrame, pad_bytes, slowdown) -> pd.DataFrame:
     out["src_ip_bytes"] = out["src_ip_bytes"] + pad + 40 * extra_pkts
     out["duration"] = out["duration"] * np.broadcast_to(np.asarray(slowdown, dtype=float), (len(out),))
     return out
+
+
+# ---------------------------------------------------------------------------
+# Adaptive (mimicry) evasion: attacker reshapes their own side of a flow to look like normal traffic
+# ---------------------------------------------------------------------------
+CONTROLLABLE = ["src_bytes", "src_pkts", "duration"]
+
+
+def normal_profile(train: pd.DataFrame) -> dict:
+    """Median attacker-controllable values of normal traffic for each (protocol, service)."""
+    normal = train[train["type"] == "normal"]
+    keys = [normal["proto"].astype(str), normal["service"].astype(str)]
+    profile = {k: g[CONTROLLABLE].median().to_dict() for k, g in normal.groupby(keys)}
+    profile["__all__"] = normal[CONTROLLABLE].median().to_dict()
+    return profile
+
+
+def mimicry(frame: pd.DataFrame, profile: dict) -> pd.DataFrame:
+    """Raise bytes, packets and duration up to the normal median for the same protocol and service.
+    The attacker can add padding and slow down, but cannot shrink the payload or change the victim's replies."""
+    out = frame.copy()
+    keys = list(zip(out["proto"].astype(str), out["service"].astype(str)))
+    target = pd.DataFrame([profile.get(k, profile["__all__"]) for k in keys], index=out.index)
+    new_bytes = np.maximum(out["src_bytes"], target["src_bytes"])
+    new_pkts = np.maximum(out["src_pkts"], target["src_pkts"]).round()
+    out["src_ip_bytes"] = out["src_ip_bytes"] + (new_bytes - out["src_bytes"]) + 40 * (new_pkts - out["src_pkts"])
+    out["src_bytes"], out["src_pkts"] = new_bytes, new_pkts
+    out["duration"] = np.maximum(out["duration"], target["duration"])
+    return out

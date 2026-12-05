@@ -39,7 +39,7 @@ from sklearn.pipeline import Pipeline
 warnings.filterwarnings("ignore")
 PROJECT_ROOT = Path.cwd().parent if Path.cwd().name in ("notebooks", "src") else Path.cwd()
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
-from ids_common import HIGH_SPECIFICITY_RULES, RULE_COLUMNS, SEED, decide, feature_sets, load_dedup, perturb, tree_preprocessor  # noqa: E402
+from ids_common import HIGH_SPECIFICITY_RULES, RULE_COLUMNS, SEED, decide, feature_sets, load_dedup, mimicry, normal_profile, perturb, tree_preprocessor  # noqa: E402
 
 CONFIG = json.loads((PROJECT_ROOT / "configs" / "status_report_config.json").read_text())
 import os
@@ -299,29 +299,6 @@ privacy_table.round(4)
 # caught that it misses after the change. 100-tree forests are used to keep runtime reasonable.
 
 # %%
-CONTROLLABLE = ["src_bytes", "src_pkts", "duration"]
-
-
-def normal_profile(train):
-    normal = train[train["type"] == "normal"]
-    keys = [normal["proto"].astype(str), normal["service"].astype(str)]
-    profile = {k: g[CONTROLLABLE].median().to_dict() for k, g in normal.groupby(keys)}
-    profile["__all__"] = normal[CONTROLLABLE].median().to_dict()
-    return profile
-
-
-def mimicry(frame, profile):
-    out = frame.copy()
-    keys = list(zip(out["proto"].astype(str), out["service"].astype(str)))
-    target = pd.DataFrame([profile.get(k, profile["__all__"]) for k in keys], index=out.index)
-    new_bytes = np.maximum(out["src_bytes"], target["src_bytes"])
-    new_pkts = np.maximum(out["src_pkts"], target["src_pkts"]).round()
-    out["src_ip_bytes"] = out["src_ip_bytes"] + (new_bytes - out["src_bytes"]) + 40 * (new_pkts - out["src_pkts"])
-    out["src_bytes"], out["src_pkts"] = new_bytes, new_pkts
-    out["duration"] = np.maximum(out["duration"], target["duration"])
-    return out
-
-
 def adversarial_experiment():
     rng = np.random.default_rng(SEED)
     rows = []
@@ -528,3 +505,104 @@ fig.tight_layout()
 fig.savefig(FIG / "final_adaptive_evasion.png", dpi=220)
 plt.close(fig)
 print("Figures saved to", FIG.relative_to(PROJECT_ROOT))
+
+# %% [markdown]
+# ## 10. Subgroup (bias / proxy-risk) test
+# There are no people in this data, so "subgroups" are the kinds of traffic and devices the detector serves. A fair
+# detector should not bury one protocol, service or device in false alarms, or miss attacks on one service far more
+# than others. We re-create the final system's out-of-fold predictions (same folds and thresholds as notebook 06)
+# and break the errors down by service, protocol and source machine.
+
+# %%
+def final_system_predictions():
+    thresholds = fold_thr[fold_thr["approach"].str.contains("final system")].set_index("fold")["threshold"]
+    pred = pd.DataFrame(index=df.index, columns=["attack_score", "is_attack", "predicted"])
+    for k, (tr, te) in enumerate(host_folds):
+        train, test = df.iloc[tr], df.iloc[te]
+        model = forest(HYBRID, train).fit(train[HYBRID], train["type"])
+        out = decide(model, test[HYBRID], test[RULE_COLUMNS], thresholds[k])
+        pred.iloc[te] = out[["attack_score", "is_attack", "predicted"]].values
+        print(f"  fold {k} done")
+    pred["fold"] = np.select([np.isin(np.arange(len(df)), te) for _, te in host_folds], range(5))
+    return pred.astype({"attack_score": float, "is_attack": bool})
+
+
+oof = cached("final_system_oof", final_system_predictions)
+check = summarize(y, oof["predicted"].values)
+print(f"Re-created final system: recall {check['attack_recall']:.4f}, FPR {check['fpr']:.4f} (notebook 06: {final_row['attack_recall']:.4f}, {final_row['fpr']:.4f})")
+
+frame = df[["proto", "service", "src_ip", "type"]].assign(alert=oof["is_attack"].values, predicted=oof["predicted"].values)
+frame["is_normal"] = frame["type"] == "normal"
+
+
+def by_group(col, min_normal=200, min_attack=200):
+    g = frame.groupby(col)
+    out = pd.DataFrame({
+        "normal_flows": g["is_normal"].sum(),
+        "false_alarm_rate": g.apply(lambda d: d.loc[d["is_normal"], "alert"].mean() if d["is_normal"].any() else np.nan, include_groups=False),
+        "attack_flows": g["is_normal"].apply(lambda s: (~s).sum()),
+        "attacks_caught": g.apply(lambda d: d.loc[~d["is_normal"], "alert"].mean() if (~d["is_normal"]).any() else np.nan, include_groups=False),
+    })
+    out.loc[out["normal_flows"] < min_normal, "false_alarm_rate"] = np.nan
+    out.loc[out["attack_flows"] < min_attack, "attacks_caught"] = np.nan
+    return out.dropna(how="all", subset=["false_alarm_rate", "attacks_caught"]).sort_values("normal_flows", ascending=False)
+
+
+subgroup_service = by_group("service")
+subgroup_proto = by_group("proto")
+subgroup_service.to_csv(MET / "subgroup_by_service.csv")
+subgroup_proto.to_csv(MET / "subgroup_by_protocol.csv")
+
+hosts = by_group("src_ip", min_normal=100, min_attack=100)
+hosts.index = [f"host_{i:02d}" for i in range(len(hosts))]  # anonymised: no IP addresses in saved results
+hosts.to_csv(MET / "subgroup_by_source_host.csv")
+host_summary = pd.DataFrame({
+    "hosts_with_100+_normal_flows": [hosts["false_alarm_rate"].notna().sum()],
+    "false_alarm_rate_median": [hosts["false_alarm_rate"].median()],
+    "false_alarm_rate_worst_host": [hosts["false_alarm_rate"].max()],
+    "hosts_with_100+_attack_flows": [hosts["attacks_caught"].notna().sum()],
+    "attacks_caught_median": [hosts["attacks_caught"].median()],
+    "attacks_caught_worst_host": [hosts["attacks_caught"].min()],
+})
+host_summary.to_csv(MET / "subgroup_host_summary.csv", index=False)
+print(subgroup_proto.round(3).to_string())
+print(host_summary.round(3).to_string())
+subgroup_service.round(3)
+
+# %% [markdown]
+# ## 11. Explicit train/test split (80/20)
+# The headline numbers above come from 5-fold cross-validation. For a single, easy-to-read test set we also hold out
+# 20% of the data once, two ways: (a) **random 20% of flows** and (b) **about 20% of source machines** (host-grouped,
+# the realistic case; fold 1 of the five host-grouped folds). A plain random 20% of machines can leave most attack
+# families out of the test set because each family comes from only a few machines. The final pipeline is trained on the 80% (threshold calibrated on validation machines inside it)
+# and scored once on the 20%.
+
+# %%
+def explicit_split():
+    from sklearn.model_selection import train_test_split
+
+    rows = []
+    splits = {
+        "Random 80/20 (flows)": train_test_split(np.arange(len(df)), test_size=0.2, stratify=y, random_state=SEED),
+        # first of the five host-grouped folds: about 20% of machines, stratified so every family is represented
+        "Host-grouped 80/20 (machines)": host_folds[0],
+    }
+    reports = {}
+    for name, (tr, te) in splits.items():
+        train, test = df.iloc[tr], df.iloc[te]
+        t = calibrated_threshold(train, HYBRID)
+        model = forest(HYBRID, train).fit(train[HYBRID], train["type"])
+        out = decide(model, test[HYBRID], test[RULE_COLUMNS], t)
+        score = out["attack_score"].values
+        rows.append({"split": name, "train_flows": len(tr), "test_flows": len(te), "test_attack_families": test.loc[test["type"] != "normal", "type"].nunique(),
+                     "threshold": t, "roc_auc": roc_auc_score((test["type"] != "normal").astype(int), score),
+                     **{k: v for k, v in summarize(test["type"], out["predicted"]).items() if k in ["attack_recall", "fpr", "macro_f1", "mitm_precision", "mitm_recall", "mitm_f1"]}})
+        reports[name] = pd.DataFrame(classification_report(test["type"], out["predicted"], output_dict=True, zero_division=0)).T
+        print(f"  {name} done")
+    return pd.DataFrame(rows), reports
+
+
+split_table, split_reports = cached("explicit_split", explicit_split)
+split_table.to_csv(MET / "explicit_train_test_split.csv", index=False)
+split_reports["Host-grouped 80/20 (machines)"].to_csv(MET / "explicit_split_host_grouped_class_report.csv")
+split_table.round(4)
