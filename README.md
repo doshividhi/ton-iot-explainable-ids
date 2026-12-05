@@ -121,7 +121,7 @@ Open `notebooks/08_live_demo.ipynb` and choose **Restart & Run All**. A batch of
 | Member | Contributions |
 |---|---|
 | **Vidhi Hemal Doshi** | Project design and research question; data audit, data-quality and leakage analysis; preprocessing; all modelling and evaluation (baselines, host-grouped cross-validation, tuning, calibration); MITM spoofing detectors; error, subgroup and privacy analysis; SHAP explanations; adversarial robustness; UNSW-NB15 and larger-dataset generalization; monitoring workflow and live demo; tests, model card and repository; reports and presentation |
-| Rishikesh Pechetti | Background reading on IoT intrusion detection and review of the reports |
+| Rishikesh Pechetti | Background reading on IoT intrusion detection; reproducibility check (re-ran the live demo and validation tests on a second laptop); reference list; review of the reports |
 
 ## AI-Use Disclosure
 
