@@ -54,7 +54,7 @@ sides; we report the harder, more honest number.
 Per class (final system): password, ransomware, scanning, injection and DDoS are named correctly 92–99% of the time.
 **Backdoor and DoS are almost always alerted on but labelled as scanning** (backdoor 99.7% alerted, 0.7% named
 correctly; DoS 80% alerted, 8% named correctly). **XSS is often labelled as ransomware** (46% correct). MITM: 64%
-recall, 55% precision; 29% of MITM flows are missed. These families come from only one or two attacker machines
+recall, 55% precision; 29% of MITM flows are missed. For backdoor, DoS and XSS, over 90% of flows come from a single attacker machine
 in the data, so a model tested on new machines has very few examples of what they look like elsewhere.
 
 **Single 80/20 split (notebook 07):** random 20% of flows → 95.0% caught, 0.0% false alarms, macro-F1 0.93;
@@ -105,7 +105,7 @@ and duration.
 ## 8. Limitations
 
 * Lab data with a down-sampled normal class; real traffic is more varied and normal traffic is far more common.
-* Several attack families come from only one or two machines, which limits family naming on new machines.
+* Each attack family comes from only 2–6 source machines (often dominated by one), which limits family naming on new machines.
 * MITM detection is the weakest point (1,039 flows; F1 0.59).
 * Defended against the evasion styles we tested (padding, slowing down, mimicry); not against every possible attacker.
 * False alarms measured on the course sample (1.4%) do not hold on the full capture (37.5%); the alert threshold

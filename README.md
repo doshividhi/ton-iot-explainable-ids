@@ -30,7 +30,7 @@ sample), unless stated otherwise.
 * **Leakage control matters.** Random splits overstate performance (macro-F1 0.95 vs 0.70 on unseen machines). With IP addresses the model looks perfect on random splits (0.99) and collapses on unseen machines (0.17), so the final model uses no IPs or ports.
 * **Calibration matters more than the algorithm.** Setting the alert threshold on held-out machines cut false alarms from 15.2% to 1.4% while still catching 96% of attacks.
 * **Spoofing detectors help MITM.** Four protocol rules (ICMP redirect, TTL-exceeded, rogue DNS responder, TLS stripping) combined with the model raise MITM F1 from 0.53 to 0.59.
-* **Errors.** Backdoor and DoS raise alerts but are mostly labelled *scanning*; XSS is often labelled *ransomware*; 29% of MITM flows are missed. Each of these families comes from only one or two attacker machines.
+* **Errors.** Backdoor and DoS raise alerts but are mostly labelled *scanning*; XSS is often labelled *ransomware*; 29% of MITM flows are missed. For backdoor, DoS and XSS, over 90% of flows come from a single attacker machine.
 * **Bias across traffic types.** Normal web (HTTP) traffic gets 57% false alarms vs 0.1% for DNS.
 * **Adversarial robustness.** An attacker who disguises traffic as normal evades 71.6% of caught attacks; adversarial training cuts this to 6.1% (false alarms 1.4% → 1.6%).
 
@@ -56,7 +56,7 @@ ton-iot-explainable-ids/
 ├── data/README.md                   # how to download the three datasets (no data files are committed)
 ├── docs/
 │   ├── MODEL_CARD.md                # uses, results, limitations, privacy, governance, AI-use statement
-│   └── figures/workflow_diagram.png # monitoring, alert, response and feedback workflow (+ .dot source)
+│   └── figures/workflow_diagram.png # monitoring, alert, response and feedback workflow
 ├── notebooks/
 │   ├── 01_data_audit_eda.ipynb             # data quality, class balance, leakage checks, EDA
 │   ├── 02_preprocessing.ipynb              # stratified split and preprocessing pipeline
@@ -77,7 +77,8 @@ ton-iot-explainable-ids/
 │   ├── final_model_experiments.py   # notebook 07               │ ("# %%" cells, run in VS Code
 │   ├── live_demo.py                 # notebook 08               │  or with `python src/<file>.py`)
 │   ├── larger_dataset_test.py       # notebook 09               ┘
-│   └── make_workflow_diagram.py     # redraws the workflow diagram (needs Graphviz)
+│   ├── make_workflow_diagram.py     # redraws the workflow diagram
+│   └── make_report_figure.py        # Figure 1 of the final report (classes and source machines)
 ├── tests/                           # 18 pytest validation checks
 └── results/                         # saved metrics (CSV) and figures from every notebook
     ├── metrics/, figures/           # notebooks 01–04

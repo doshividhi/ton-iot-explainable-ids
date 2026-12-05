@@ -1,0 +1,11 @@
+type,source_machines,flows
+mitm,6,1039
+ransomware,5,14266
+xss,2,14508
+dos,4,14669
+scanning,4,18615
+backdoor,3,18710
+password,2,19847
+injection,3,19959
+ddos,4,19980
+normal,40,41977
